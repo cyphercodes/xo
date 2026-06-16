@@ -44,6 +44,8 @@ export const noFilesFoundErrorMessage = 'No files matching the pattern were foun
 
 const suppressionsFileMissingErrorMessage = 'The suppressions file does not exist. Please run the command with `--suppress-all` or `--suppress-rule` to create it.';
 
+const getPrettierConfigFilePath = ({cwd, filePath}: LinterOptions): string => path.resolve(cwd, filePath ?? 'index.js');
+
 const createErrorWithExitCode = (message: string, exitCode: number): XoError => Object.assign(new Error(message), {exitCode});
 
 const createIgnoredLintResult = (filePath: string): ESLint.LintResult => ({
@@ -399,7 +401,7 @@ export class Xo {
 			return;
 		}
 
-		const {flatOptions, flatConfigPath} = await resolveXoConfig({
+		const {flatOptions} = await resolveXoConfig({
 			...this._linterOptions,
 		});
 
@@ -411,7 +413,10 @@ export class Xo {
 		this._xoConfig = xoConfig;
 		this.#tsFilesGlob.push(...tsGlob);
 		this.#tsFilesIgnoresGlob.push(...tsFilesIgnoresGlob);
-		this.#prettierConfig = await prettier.resolveConfig(flatConfigPath, {editorconfig: true}) ?? {};
+		// Resolve Prettier from the file being linted, or a representative JS file in the project.
+		// The XO config itself may be package.json or match a Prettier override, which should not
+		// make file-specific Prettier override options apply globally.
+		this.#prettierConfig = await prettier.resolveConfig(getPrettierConfigFilePath(this._linterOptions), {editorconfig: true}) ?? {};
 	}
 
 	setEslintConfig(cliIgnores: string[] = arrify(this.#baseXoConfig.ignores), stripDefaultIgnores = false) {

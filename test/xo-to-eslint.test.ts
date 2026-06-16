@@ -87,6 +87,43 @@ test('with prettier option', () => {
 	]);
 });
 
+test('prettier config can provide formatting options left undefined in XO config', () => {
+	const flatConfig = xoToEslintConfig([{prettier: true}], {
+		prettierOptions: {
+			semi: false,
+			tabWidth: 4,
+			useTabs: false,
+		},
+	});
+
+	const prettierRuleConfig = flatConfig.find(config =>
+		config?.rules?.['prettier/prettier'] !== undefined);
+
+	assert.deepEqual(prettierRuleConfig?.rules?.['prettier/prettier'], [
+		'error',
+		{
+			bracketSameLine: false,
+			bracketSpacing: false,
+			semi: false,
+			singleQuote: true,
+			tabWidth: 4,
+			trailingComma: 'all',
+			useTabs: false,
+		},
+	]);
+});
+
+test('prettier config conflicts with explicitly configured XO options still throw', () => {
+	assert.throws(
+		() => xoToEslintConfig([{prettier: true, space: false}], {prettierOptions: {useTabs: false}}),
+		/The Prettier config `useTabs` is false while Xo `space` is false/v,
+	);
+	assert.throws(
+		() => xoToEslintConfig([{prettier: true, semicolon: true}], {prettierOptions: {semi: false}}),
+		/The Prettier config `semi` is false while Xo `semicolon` is true/v,
+	);
+});
+
 test('with prettier option compat', () => {
 	const flatConfig = xoToEslintConfig([{prettier: 'compat'}]);
 

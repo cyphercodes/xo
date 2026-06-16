@@ -39,6 +39,40 @@ test('no config > ts > semi', async () => {
 	assert.equal(lintResult?.messages?.[0]?.ruleId, '@stylistic/semi');
 });
 
+test('package.json XO config does not apply package.json Prettier override globally', async () => {
+	const filePath = path.join(cwd, 'test.js');
+	await fs.writeFile(filePath, 'const foo = true;\n', 'utf8');
+	await fs.writeFile(
+		path.join(cwd, 'package.json'),
+		JSON.stringify({
+			type: 'module',
+			name: 'test-project',
+			xo: {
+				prettier: true,
+			},
+			prettier: {
+				useTabs: true,
+				overrides: [
+					{
+						files: ['package.json'],
+						options: {
+							tabWidth: 2,
+							useTabs: false,
+						},
+					},
+				],
+			},
+		}),
+		'utf8',
+	);
+
+	const config = await new Xo({cwd}).calculateConfigForFile(filePath);
+	const prettierRule = config.rules?.['prettier/prettier'];
+
+	assert.ok(Array.isArray(prettierRule));
+	assert.equal((prettierRule[1] as {useTabs?: boolean}).useTabs, true);
+});
+
 test('flat config > js > semi', async () => {
 	const filePath = path.join(cwd, 'test.js');
 	await fs.writeFile(

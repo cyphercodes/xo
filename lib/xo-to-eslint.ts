@@ -164,13 +164,13 @@ export function xoToEslintConfig(flatXoConfig: XoConfigItem[] | undefined, {pret
 					...(eslintConfigItem.files ? {files: eslintConfigItem.files} : {}),
 				});
 			} else {
-				// Validate that Prettier options match other `xoConfig` options.
-				// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-				if ((xoConfigItem.semicolon && prettierOptions.semi === false) || (!xoConfigItem.semicolon && prettierOptions.semi === true)) {
+				// Validate that explicitly configured Prettier options match explicitly configured XO options.
+				// When the XO option is left undefined, the Prettier config should be allowed to provide it.
+				if (xoConfigItem.semicolon !== undefined && prettierOptions.semi !== undefined && xoConfigItem.semicolon !== prettierOptions.semi) {
 					throw new Error(`The Prettier config \`semi\` is ${prettierOptions.semi} while Xo \`semicolon\` is ${xoConfigItem.semicolon}, also check your .editorconfig for inconsistencies.`);
 				}
 
-				if ((isUsingSpaces && prettierOptions.useTabs === true) || (!isUsingSpaces && prettierOptions.useTabs === false)) {
+				if (xoConfigItem.space !== undefined && prettierOptions.useTabs !== undefined && isUsingSpaces === prettierOptions.useTabs) {
 					throw new Error(`The Prettier config \`useTabs\` is ${prettierOptions.useTabs} while Xo \`space\` is ${xoConfigItem.space}, also check your .editorconfig for inconsistencies.`);
 				}
 
